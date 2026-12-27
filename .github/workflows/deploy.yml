@@ -50,31 +50,29 @@ jobs:
             exit 1
           fi
 
-      - name: Nahrání přes SSH
+      - name: Nahrání přes FTP se šifrováním TLS
         env:
-          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
-          SSH_USERNAME: ${{ secrets.DEPLOY_SSH_USERNAME }}
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          FTP_URL: ftp://lebedahosting.cz/${{ vars.DEPLOY_FTP_DIR || 'www' }}
+          FTP_USERNAME: kandidujeme2027.skauting.cz
+          FTP_PASSWORD: ${{ secrets.DEPLOY_FTP_PASSWORD }}
         run: |
-          for name in SSH_HOST SSH_USERNAME SSH_KEY SSH_KNOWN_HOSTS; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Chybí secret DEPLOY_$name."
-              exit 1
-            fi
-          done
-          umask 077
-          dir=$(mktemp -d)
-          trap 'rm -rf "$dir"' EXIT
-          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$dir/key"
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
+          if [ -z "$FTP_PASSWORD" ]; then
+            echo "::error::Chybí secret DEPLOY_FTP_PASSWORD."
+            exit 1
+          fi
+          login="$FTP_USERNAME:$FTP_PASSWORD"
+          login=${login//\\/\\\\}
+          login=${login//\"/\\\"}
+          cd public
           # Obrázky a styly jdou před HTML. Ostatní soubory na hostingu zůstávají.
-          (cd public && tar -czf - img style.css .htaccess ./*.html) |
-            ssh -i "$dir/key" -p "$SSH_PORT" \
-              -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=20 \
-              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
-              "$SSH_USERNAME@$SSH_HOST" 'tar -xzf - -C "$HOME/www"'
+          files=$(find img -type f | sort; printf '%s\n' style.css .htaccess cernoska.html ellie.html index.html)
+          {
+            printf 'user = "%s"\n' "$login"
+            while IFS= read -r file; do
+              printf 'upload-file = "%s"\nurl = "%s/%s"\n' "$file" "$FTP_URL" "$file"
+            done <<< "$files"
+          } | curl --config - --ssl-reqd --ftp-create-dirs --fail-early \
+            --silent --show-error --connect-timeout 20 --retry 3
 
       - name: Ověření produkce
         run: |
