@@ -67,7 +67,7 @@ jobs:
           login=${login//\"/\\\"}
           cd public
           # Obrázky a styly jdou před HTML. Ostatní soubory na hostingu zůstávají.
-          files=$(find img -type f | sort; printf '%s\n' style.css .htaccess robots.txt sitemap.xml llms.txt cernoska.html ellie.html index.html)
+          files=$(find img -type f | sort; printf '%s\n' style.css .htaccess robots.txt sitemap.xml llms.txt google063e8f9ba783406b.html cernoska.html ellie.html index.html)
           {
             printf 'user = "%s"\n' "$login"
             while IFS= read -r file; do
@@ -86,7 +86,7 @@ jobs:
           check '' index.html
           check cernoska cernoska.html
           check ellie ellie.html
-          for file in style.css robots.txt sitemap.xml llms.txt; do
+          for file in style.css robots.txt sitemap.xml llms.txt google063e8f9ba783406b.html; do
             check "$file" "$file"
           done
           redirect=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code} %{redirect_url}' "${SITE_URL/https:/http:}/ellie")
