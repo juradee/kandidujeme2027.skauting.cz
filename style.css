@@ -126,7 +126,7 @@ section { padding: clamp(2.5rem, 6vw, 4.5rem) 0; }
 .panel > :last-child { margin-bottom: 0; }
 
 .foot { padding: 1.5rem 0 2.5rem; font-size: 1rem; }
-.foot .wrap { display: flex; flex-wrap: wrap; gap: .35rem 2rem; }
+.foot .wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 2rem; text-align: center; }
 .foot p { margin: 0; }
 
 /* Dočasné označení chybějícího obsahu, před spuštěním odstranit */
