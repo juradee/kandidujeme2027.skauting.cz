@@ -1,0 +1,136 @@
+/*
+  Skautský vizuální styl podle Skautského grafického manuálu 2.3 (logo.skaut.cz)
+  - písma: SKAUT Bold na krátké titulky, TheMix na text (6.1, 6.3), z oficiálního CDN
+  - barvy: paleta 1 „Zklidňující“ a její ztmavené a zesvětlené odstíny (8.3, 8.4)
+  - tvary: oblé plné plochy s mezerami, bez linek, stínů, přechodů a překrývání (7.2–7.4, 8.5)
+  - logo: originální soubor beze změn, včetně ochranné zóny (2.7, 2.8, 2.12)
+*/
+
+@font-face {
+  font-family: "themix";
+  src: url("https://cdn.skauting.cz/fonts/TheMix_LT_400.woff2") format("woff2"),
+       url("https://cdn.skauting.cz/fonts/TheMix_LT_400.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "themix";
+  src: url("https://cdn.skauting.cz/fonts/TheMix_LT_700.woff2") format("woff2"),
+       url("https://cdn.skauting.cz/fonts/TheMix_LT_700.woff") format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "skautbold";
+  src: url("https://cdn.skauting.cz/fonts/skaut-bold-webfont.woff2") format("woff2"),
+       url("https://cdn.skauting.cz/fonts/skaut-bold-webfont.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --cream: #f6ebd8;       /* paleta 1 */
+  --sand: #ecdcaf;        /* paleta 1 */
+  --green: #657f6f;       /* paleta 1 */
+  --mint: #a4d2b2;        /* paleta 1 */
+  --green-dark: #3f5346;  /* ztmavená #657f6f */
+  --ink: #2b3a31;         /* ztmavená #657f6f, místo černé */
+  --cream-light: #fbf6ec; /* zesvětlená #f6ebd8 */
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #fff;
+  font: 400 1.125rem/1.6 themix, "Open Sans", Calibri, sans-serif;
+}
+
+.wrap { width: 100%; max-width: 70rem; margin: 0 auto; padding: 0 1.25rem; }
+.text > * { max-width: 44rem; }
+
+h1, h2, h3 { margin: 0; font-family: skautbold, themix, sans-serif; font-weight: 400; line-height: 1.12; color: var(--green-dark); text-wrap: balance; }
+h1 { font-size: clamp(1.85rem, 5vw, 3.4rem); margin-bottom: 1rem; }
+h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 1.5rem; }
+h3 { font-size: 1.6rem; margin-bottom: .75rem; }
+h2.long { max-width: 44rem; font-family: themix, "Open Sans", sans-serif; font-weight: 700; font-size: clamp(1.5rem, 3.2vw, 2.1rem); line-height: 1.2; }
+p { margin: 0 0 1.1rem; }
+
+a { color: var(--green-dark); text-underline-offset: .2em; }
+a:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: .5rem; }
+
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 20; padding: .5rem 1rem; background: #fff; border-radius: 1rem; }
+
+/* Logo: symbol 42 px vysoký (minimum 36 px), ochranná zóna je součástí souboru */
+.top-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1.5rem; padding-top: .5rem; padding-bottom: .5rem; }
+.logo { flex: none; display: block; }
+.logo img { display: block; width: 195px; height: 84px; }
+nav { display: flex; flex-wrap: wrap; gap: 0 1.35rem; }
+nav a { padding: .4rem 0; font-weight: 700; font-size: 1rem; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+
+section { padding: clamp(2.5rem, 6vw, 4.5rem) 0; }
+.tint { background: var(--cream-light); }
+
+.hero { padding: .5rem 0 clamp(1.5rem, 4vw, 3rem); }
+.hero-in { display: grid; gap: 1.25rem; }
+.hero-text { padding: clamp(3rem, 8vw, 6rem) clamp(1.75rem, 6vw, 5rem); background: var(--green-dark); border-radius: 3.5rem 5rem 4rem 6rem / 4.5rem 3.5rem 5.5rem 4rem; }
+.hero h1 { color: #fff; }
+.hero-sub { margin: 0; font-size: clamp(1.2rem, 3vw, 1.7rem); color: var(--cream); }
+.hero-photo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 5rem 3.5rem 6rem 4rem / 3.5rem 5rem 4rem 5.5rem; }
+
+.lead { margin-top: 2rem; font-size: 1.3rem; font-weight: 700; color: var(--green-dark); }
+
+.reasons { display: grid; gap: 1rem; margin: 0 0 2rem; padding: 0; list-style: none; }
+.text > .reasons { max-width: 52rem; }
+.reasons li { display: grid; grid-template-columns: 1.6rem 1fr; column-gap: 1rem; padding: 1.75rem clamp(1.25rem, 4vw, 2.5rem) 1.75rem clamp(1rem, 3vw, 2rem); background: var(--cream); border-radius: 2.2rem 3rem 2.5rem 3.2rem / 2.8rem 2.2rem 3rem 2.4rem; }
+.reasons li:nth-child(even) { border-radius: 3.2rem 2.3rem 3rem 2.4rem / 2.4rem 3rem 2.3rem 2.9rem; }
+/* Odrážka: speciální znak písma SKAUT Bold (6.5) */
+.reasons li::before { content: "÷"; content: "÷" / ""; grid-row: 1 / span 9; font: 400 1.9rem/1 skautbold; color: var(--green); }
+.reasons p { grid-column: 2; }
+.reasons p:last-child { margin-bottom: 0; }
+
+/* Podstránky medailonků */
+.text > p + h2, .text > ul + h2 { margin-top: 3rem; }
+.text > p + h3 { margin-top: 2rem; }
+.bullets { margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.bullets li { position: relative; margin-bottom: .6rem; padding-left: 1.75rem; }
+.bullets li::before { content: "÷"; content: "÷" / ""; position: absolute; left: 0; top: 0; font: 400 1.9rem/1 skautbold; color: var(--green); }
+
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; margin-top: 2rem; }
+.card { padding: clamp(1.75rem, 4vw, 2.5rem); background: var(--cream); border-radius: 3rem 2.4rem 3.2rem 2.5rem / 2.5rem 3.1rem 2.4rem 3rem; }
+.card:nth-child(even) { border-radius: 2.4rem 3.2rem 2.5rem 3rem / 3rem 2.4rem 3.1rem 2.5rem; }
+.card > :last-child { margin-bottom: 0; }
+.more { font-weight: 700; }
+
+.duo { display: grid; gap: 2rem; align-items: center; }
+.duo-photo { display: block; width: 100%; height: auto; max-width: 30rem; border-radius: 4.5rem 6rem 5rem 6.5rem / 6rem 4.5rem 6.5rem 5rem; }
+.portrait { display: block; width: 100%; height: auto; max-width: 24rem; margin-bottom: 2rem; border-radius: 4.5rem 6rem 5rem 6.5rem / 6rem 4.5rem 6.5rem 5rem; }
+.photo { display: grid; place-items: center; width: 100%; height: auto; max-width: 20rem; aspect-ratio: 1; object-fit: cover; margin-bottom: 1.5rem; border-radius: 54% 46% 48% 52% / 48% 54% 46% 52%; }
+
+.panel { padding: clamp(2.25rem, 6vw, 4rem); background: var(--green-dark); color: #fff; border-radius: 4rem 3.2rem 4.5rem 3.5rem / 3.4rem 4.4rem 3.2rem 4rem; }
+.panel h2 { color: #fff; }
+.panel a { color: var(--cream); }
+.panel > :last-child { margin-bottom: 0; }
+
+.foot { padding: 1.5rem 0 2.5rem; font-size: 1rem; }
+.foot .wrap { display: flex; flex-wrap: wrap; gap: .35rem 2rem; }
+.foot p { margin: 0; }
+
+/* Dočasné označení chybějícího obsahu, před spuštěním odstranit */
+.todo { background: var(--sand); color: var(--ink); }
+.todo:not(.photo) { padding: .2rem .8rem; border-radius: 1rem; }
+
+@media (min-width: 60rem) {
+  .hero-in { grid-template-columns: 1fr 1fr; }
+  .hero-text { display: flex; flex-direction: column; justify-content: center; padding: 4rem 3.5rem; }
+  .hero h1 { font-size: 3rem; }
+  .duo { grid-template-columns: 1fr 24rem; gap: 3.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

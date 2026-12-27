@@ -1,0 +1,75 @@
+name: Nasazení na produkci
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: produkce
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      SITE_URL: https://kandidujeme2027.skauting.cz
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kontrola nedoplněného obsahu
+        run: |
+          if grep -nE 'class="[^"]*todo|Doplnit:' ./*.html; then
+            echo "::error::Na webu zůstalo místo označené k doplnění."
+            exit 1
+          fi
+
+      - name: Příprava souborů webu
+        run: |
+          mkdir public
+          cp -r ./*.html style.css img public/
+
+      - name: Instalace lftp
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lftp
+
+      # Soubory na hostingu, které v repozitáři nejsou, se záměrně nemažou.
+      - name: Nahrání na hosting (FTP se šifrováním TLS)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          for name in FTP_HOST FTP_USER LFTP_PASSWORD FTP_DIR; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Chybí secret pro $name."
+              exit 1
+            fi
+          done
+          lftp -c "
+            set cmd:fail-exit true;
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set ssl:verify-certificate true;
+            set net:timeout 20;
+            set net:max-retries 3;
+            open --env-password -u \"$FTP_USER\" \"ftp://$FTP_HOST\";
+            mirror --reverse --verbose --no-perms public \"$FTP_DIR\";
+          "
+
+      - name: Ověření produkce
+        run: |
+          for file in index.html cernoska.html ellie.html style.css; do
+            curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --max-time 20 \
+              "$SITE_URL/$file?v=$GITHUB_SHA" -o /tmp/live
+            cmp "public/$file" /tmp/live
+          done
