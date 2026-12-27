@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kandidujeme2027.skauting.cz/sitemap.xml

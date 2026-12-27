@@ -35,18 +35,20 @@ jobs:
             exit 1
           fi
 
+      # Odkazy mezi stránkami převede na čisté adresy (ellie.html → /ellie).
       # Ke stylopisu a obrázkům doplní hash obsahu (style.css?v=…), aby po změně nezůstaly v cache.
       - name: Sestavení
         run: |
           mkdir public
-          cp -r .htaccess ./*.html style.css img public/
+          cp -r .htaccess ./*.html style.css robots.txt sitemap.xml llms.txt img public/
           cd public
+          sed -i -E -e 's@href="index\.html(#[^"]*)?"@href="/\1"@g' -e 's@href="(cernoska|ellie)\.html"@href="/\1"@g' ./*.html
           find style.css img -type f | while read -r file; do
             hash=$(sha256sum "$file" | cut -c1-10)
-            sed -i "s#\"$file\"#\"$file?v=$hash\"#g" ./*.html
+            sed -i -e "s#\"$file\"#\"$file?v=$hash\"#g" -e "s#$SITE_URL/$file\"#$SITE_URL/$file?v=$hash\"#g" -e "s#$file \([0-9]*w\)#$file?v=$hash \1#g" ./*.html
           done
-          if grep -nE '(src|href)="(style\.css|img/[^"?]*)"' ./*.html; then
-            echo "::error::Odkaz na soubor bez hashe."
+          if grep -nE '(src|href)="(style\.css|img/[^"?]*)"|\.jpg [0-9]+w|href="[^":]*\.html' ./*.html; then
+            echo "::error::Odkaz na soubor bez hashe nebo na stránku s .html."
             exit 1
           fi
 
@@ -65,7 +67,7 @@ jobs:
           login=${login//\"/\\\"}
           cd public
           # Obrázky a styly jdou před HTML. Ostatní soubory na hostingu zůstávají.
-          files=$(find img -type f | sort; printf '%s\n' style.css .htaccess cernoska.html ellie.html index.html)
+          files=$(find img -type f | sort; printf '%s\n' style.css .htaccess robots.txt sitemap.xml llms.txt cernoska.html ellie.html index.html)
           {
             printf 'user = "%s"\n' "$login"
             while IFS= read -r file; do
@@ -84,4 +86,11 @@ jobs:
           check '' index.html
           check cernoska cernoska.html
           check ellie ellie.html
-          check style.css style.css
+          for file in style.css robots.txt sitemap.xml llms.txt; do
+            check "$file" "$file"
+          done
+          redirect=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code} %{redirect_url}' "${SITE_URL/https:/http:}/ellie")
+          if [ "$redirect" != "301 $SITE_URL/ellie" ]; then
+            echo "::error::Nefunguje přesměrování na HTTPS: $redirect"
+            exit 1
+          fi
