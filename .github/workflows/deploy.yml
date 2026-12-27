@@ -12,6 +12,10 @@ concurrency:
   group: produkce
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   deploy:
     if: github.ref == 'refs/heads/master'
@@ -22,7 +26,7 @@ jobs:
       SITE_URL: https://kandidujeme2027.skauting.cz
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Kontrola nedoplněného obsahu
         run: |
@@ -31,45 +35,51 @@ jobs:
             exit 1
           fi
 
-      - name: Příprava souborů webu
+      # Ke stylopisu a obrázkům doplní hash obsahu (style.css?v=…), aby po změně nezůstaly v cache.
+      - name: Sestavení
         run: |
           mkdir public
-          cp -r ./*.html style.css img public/
+          cp -r .htaccess ./*.html style.css img public/
+          cd public
+          find style.css img -type f | while read -r file; do
+            hash=$(sha256sum "$file" | cut -c1-10)
+            sed -i "s#\"$file\"#\"$file?v=$hash\"#g" ./*.html
+          done
+          if grep -nE '(src|href)="(style\.css|img/[^"?]*)"' ./*.html; then
+            echo "::error::Odkaz na soubor bez hashe."
+            exit 1
+          fi
 
-      - name: Instalace lftp
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends lftp
-
-      # Soubory na hostingu, které v repozitáři nejsou, se záměrně nemažou.
-      - name: Nahrání na hosting (FTP se šifrováním TLS)
+      - name: Nahrání přes SSH
         env:
-          FTP_HOST: ${{ secrets.FTP_HOST }}
-          FTP_USER: ${{ secrets.FTP_USER }}
-          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          FTP_DIR: ${{ secrets.FTP_DIR }}
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+          SSH_USERNAME: ${{ secrets.DEPLOY_SSH_USERNAME }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
         run: |
-          for name in FTP_HOST FTP_USER LFTP_PASSWORD FTP_DIR; do
+          for name in SSH_HOST SSH_USERNAME SSH_KEY SSH_KNOWN_HOSTS; do
             if [ -z "${!name}" ]; then
-              echo "::error::Chybí secret pro $name."
+              echo "::error::Chybí secret DEPLOY_$name."
               exit 1
             fi
           done
-          lftp -c "
-            set cmd:fail-exit true;
-            set ftp:ssl-force true;
-            set ftp:ssl-protect-data true;
-            set ssl:verify-certificate true;
-            set net:timeout 20;
-            set net:max-retries 3;
-            open --env-password -u \"$FTP_USER\" \"ftp://$FTP_HOST\";
-            mirror --reverse --verbose --no-perms public \"$FTP_DIR\";
-          "
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
+          # Obrázky a styly jdou před HTML. Ostatní soubory na hostingu zůstávají.
+          (cd public && tar -czf - img style.css .htaccess ./*.html) |
+            ssh -i "$dir/key" -p "$SSH_PORT" \
+              -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=20 \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
+              "$SSH_USERNAME@$SSH_HOST" 'tar -xzf - -C "$HOME/www"'
 
       - name: Ověření produkce
         run: |
           for file in index.html cernoska.html ellie.html style.css; do
             curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --max-time 20 \
-              "$SITE_URL/$file?v=$GITHUB_SHA" -o /tmp/live
+              "$SITE_URL/$file?deploy=$GITHUB_SHA" -o /tmp/live
             cmp "public/$file" /tmp/live
           done
