@@ -1,3 +1,17 @@
+# Čisté adresy: /, /cernoska a /ellie. Staré adresy s .html a s lomítkem na konci se přesměrují.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  RewriteCond %{THE_REQUEST} \s/index\.html[\s?]
+  RewriteRule ^index\.html$ / [R=301,L]
+
+  RewriteCond %{THE_REQUEST} \s/(cernoska|ellie)\.html[\s?]
+  RewriteRule ^(cernoska|ellie)\.html$ /$1 [R=301,L]
+
+  RewriteRule ^(cernoska|ellie)/$ /$1 [R=301,L]
+  RewriteRule ^(cernoska|ellie)$ $1.html [L]
+</IfModule>
+
 # HTML se vždy ověří na serveru. Styly a obrázky mají v adrese hash obsahu
 # (doplňuje ho nasazení), takže je prohlížeč může držet dlouho.
 <IfModule mod_headers.c>
