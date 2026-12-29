@@ -100,7 +100,7 @@ section { padding: clamp(2.5rem, 6vw, 4.5rem) 0; }
 /* Podstránky medailonků */
 .bio-hero .hero-text p { margin: 0; font-size: clamp(1.15rem, 2vw, 1.35rem); color: var(--cream); }
 .bio-hero .hero-text .name { margin-bottom: 1rem; font-weight: 700; color: #fff; }
-.bio-hero .hero-photo { max-height: 34rem; object-position: 50% 25%; }
+.bio-hero .hero-photo { max-height: 34rem; object-position: 50% 8%; }
 .bio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-bottom: 1.25rem; }
 .bio-part h2 { margin-bottom: 1.25rem; font-size: clamp(1.25rem, 6.2vw, 1.7rem); }
 .bio-part h3 { margin-top: 2rem; font-size: 1.35rem; }
@@ -120,8 +120,8 @@ section { padding: clamp(2.5rem, 6vw, 4.5rem) 0; }
 
 .duo { display: grid; gap: 2rem; align-items: center; }
 .duo-photo { display: block; width: 100%; height: auto; max-width: 30rem; margin: 0 auto; border-radius: 4.5rem 6rem 5rem 6.5rem / 6rem 4.5rem 6.5rem 5rem; }
-.contact { display: grid; gap: 1.25rem; }
-.contact-photo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 5rem 3.5rem 6rem 4rem / 3.5rem 5rem 4rem 5.5rem; }
+.contact { display: grid; gap: 1.25rem; align-items: center; }
+.contact-logo { display: block; width: 100%; height: auto; max-width: 26rem; margin: 0 auto; border-radius: 50%; }
 .photo { display: grid; place-items: center; width: 100%; height: auto; max-width: 20rem; aspect-ratio: 1; object-fit: cover; margin: 0 auto 1.5rem; border-radius: 54% 46% 48% 52% / 48% 54% 46% 52%; }
 
 .panel { padding: clamp(2.25rem, 6vw, 4rem); background: var(--green-dark); color: #fff; border-radius: 4rem 3.2rem 4.5rem 3.5rem / 3.4rem 4.4rem 3.2rem 4rem; }
@@ -143,7 +143,7 @@ section { padding: clamp(2.5rem, 6vw, 4.5rem) 0; }
   .duo-left { grid-template-columns: 2fr 3fr; }
   .duo-left .duo-photo { order: -1; }
   .contact { grid-template-columns: 2fr 3fr; }
-  .contact-photo { order: -1; }
+  .contact-logo { order: -1; }
 }
 
 @media (min-width: 60rem) {
