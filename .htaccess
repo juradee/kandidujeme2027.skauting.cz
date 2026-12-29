@@ -1,5 +1,5 @@
 # Produkce jde vždy přes HTTPS (localhost se nepřesměrovává).
-# Čisté adresy: /, /cernoska a /ellie. Staré adresy s .html a s lomítkem na konci se přesměrují.
+# Čisté adresy: /, /cernoska, /ellie a /aktuality. Staré adresy s .html a s lomítkem na konci se přesměrují.
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
@@ -10,11 +10,11 @@
   RewriteCond %{THE_REQUEST} \s/index\.html[\s?]
   RewriteRule ^index\.html$ / [R=301,L]
 
-  RewriteCond %{THE_REQUEST} \s/(cernoska|ellie)\.html[\s?]
-  RewriteRule ^(cernoska|ellie)\.html$ /$1 [R=301,L]
+  RewriteCond %{THE_REQUEST} \s/(cernoska|ellie|aktuality)\.html[\s?]
+  RewriteRule ^(cernoska|ellie|aktuality)\.html$ /$1 [R=301,L]
 
-  RewriteRule ^(cernoska|ellie)/$ /$1 [R=301,L]
-  RewriteRule ^(cernoska|ellie)$ $1.html [L]
+  RewriteRule ^(cernoska|ellie|aktuality)/$ /$1 [R=301,L]
+  RewriteRule ^(cernoska|ellie|aktuality)$ $1.html [L]
 </IfModule>
 
 # Čeština v llms.txt
@@ -28,7 +28,7 @@
   <FilesMatch "\.html$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "\.(css|jpg|svg)$">
+  <FilesMatch "\.(css|jpg|png|webp|svg)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>

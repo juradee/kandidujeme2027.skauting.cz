@@ -3,6 +3,9 @@ name: Nasazení na produkci
 on:
   push:
     branches: [master]
+  # Nové příspěvky z Facebooku, šestkrát denně mezi 6. a 22. hodinou. Hned je načte ruční spuštění.
+  schedule:
+    - cron: '17 5-20/3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -28,9 +31,36 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Příprava souborů
+        run: |
+          mkdir public
+          cp -r .htaccess ./*.html style.css robots.txt sitemap.xml llms.txt img public/
+
+      # Když chybí token nebo se příspěvky nepodaří načíst, nasadí se zbytek webu a na produkci zůstanou
+      # poslední načtené aktuality. Dokud tam žádné nejsou, nevedou na ně ani odkazy.
+      - name: Aktuality z Facebooku
+        id: aktuality
+        continue-on-error: true
+        env:
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+        run: |
+          if [ -n "$FACEBOOK_PAGE_TOKEN" ] && docker run --rm --user "$(id -u)" -e FACEBOOK_PAGE_TOKEN \
+            -v "$PWD:/web" -w /web php:8.5-cli php tools/aktuality.php public; then
+            exit
+          fi
+          rm public/aktuality.html
+          if ! curl -fsS --max-time 20 -o /dev/null "$SITE_URL/aktuality"; then
+            sed -i '/href="aktuality\.html"/d' public/*.html
+            sed -i '/\/aktuality/d' public/sitemap.xml public/llms.txt
+          fi
+          if [ -n "$FACEBOOK_PAGE_TOKEN" ]; then
+            exit 1
+          fi
+          echo "::notice::Chybí secret FACEBOOK_PAGE_TOKEN, aktuality se nenačítají."
+
       - name: Kontrola nedoplněného obsahu
         run: |
-          if grep -nE 'class="[^"]*todo|Doplnit:' ./*.html; then
+          if grep -nE 'class="[^"]*todo' public/*.html || grep -n 'Doplnit:' ./*.html; then
             echo "::error::Na webu zůstalo místo označené k doplnění."
             exit 1
           fi
@@ -39,10 +69,8 @@ jobs:
       # Ke stylopisu a obrázkům doplní hash obsahu (style.css?v=…), aby po změně nezůstaly v cache.
       - name: Sestavení
         run: |
-          mkdir public
-          cp -r .htaccess ./*.html style.css robots.txt sitemap.xml llms.txt img public/
           cd public
-          sed -i -E -e 's@href="index\.html(#[^"]*)?"@href="/\1"@g' -e 's@href="(cernoska|ellie)\.html"@href="/\1"@g' ./*.html
+          sed -i -E -e 's@href="index\.html(#[^"]*)?"@href="/\1"@g' -e 's@href="(cernoska|ellie|aktuality)\.html"@href="/\1"@g' ./*.html
           find style.css img -type f | while read -r file; do
             hash=$(sha256sum "$file" | cut -c1-10)
             sed -i -e "s#\"$file\"#\"$file?v=$hash\"#g" -e "s#$SITE_URL/$file\"#$SITE_URL/$file?v=$hash\"#g" -e "s#$file \([0-9]*w\)#$file?v=$hash \1#g" ./*.html
@@ -52,7 +80,22 @@ jobs:
             exit 1
           fi
 
+      # Pravidelný běh nahrává jen tehdy, když se některá stránka liší od produkce.
+      - name: Porovnání s produkcí
+        id: porovnani
+        run: |
+          nahrat=ano
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            nahrat=ne
+            cd public
+            for file in *.html; do
+              curl -fsSL --max-time 20 "$SITE_URL/$file?beh=$GITHUB_RUN_ID" | cmp - "$file" || nahrat=ano
+            done
+          fi
+          echo "nahrat=$nahrat" >> "$GITHUB_OUTPUT"
+
       - name: Nahrání přes FTP se šifrováním TLS
+        if: steps.porovnani.outputs.nahrat == 'ano'
         env:
           FTP_URL: ftp://lebedahosting.cz/${{ vars.DEPLOY_FTP_DIR || 'www' }}
           FTP_USERNAME: kandidujeme2027.skauting.cz
@@ -65,18 +108,32 @@ jobs:
           login="$FTP_USERNAME:$FTP_PASSWORD"
           login=${login//\\/\\\\}
           login=${login//\"/\\\"}
+          ftp() {
+            { printf 'user = "%s"\n' "$login"; cat; } | curl --config - --ssl-reqd --ftp-create-dirs --fail-early \
+              --silent --show-error --connect-timeout 20 --retry 3
+          }
           cd public
           # Obrázky a styly jdou před HTML. Ostatní soubory na hostingu zůstávají.
-          files=$(find img -type f | sort; printf '%s\n' style.css .htaccess robots.txt sitemap.xml llms.txt google063e8f9ba783406b.html cernoska.html ellie.html index.html)
-          {
-            printf 'user = "%s"\n' "$login"
-            while IFS= read -r file; do
-              printf 'upload-file = "%s"\nurl = "%s/%s"\n' "$file" "$FTP_URL" "$file"
-            done <<< "$files"
-          } | curl --config - --ssl-reqd --ftp-create-dirs --fail-early \
-            --silent --show-error --connect-timeout 20 --retry 3
+          files=$(find img -type f | sort; printf '%s\n' style.css .htaccess robots.txt sitemap.xml llms.txt *.html)
+          while IFS= read -r file; do
+            printf 'upload-file = "%s"\nurl = "%s/%s"\n' "$file" "$FTP_URL" "$file"
+          done <<< "$files" | ftp
+
+          # Fotky z příspěvků, které na Facebooku už nejsou, smaže i z hostingu.
+          if [ -f aktuality.html ]; then
+            printf 'list-only\nurl = "%s/img/aktuality/"\n' "$FTP_URL" > /tmp/vypis
+            ftp < /tmp/vypis | tr -d '\r' | while IFS= read -r file; do
+              if [[ $file =~ ^[0-9_]+\.(jpg|png|webp)$ && ! -f img/aktuality/$file ]]; then
+                printf 'quote = "-DELE %s"\n' "$file"
+              fi
+            done > /tmp/smazat
+            if [ -s /tmp/smazat ]; then
+              cat /tmp/vypis /tmp/smazat | ftp > /dev/null
+            fi
+          fi
 
       - name: Ověření produkce
+        if: steps.porovnani.outputs.nahrat == 'ano'
         run: |
           check() {
             curl -fsS --retry 5 --retry-delay 5 --retry-all-errors --max-time 20 \
@@ -86,6 +143,7 @@ jobs:
           check '' index.html
           check cernoska cernoska.html
           check ellie ellie.html
+          if [ -f public/aktuality.html ]; then check aktuality aktuality.html; fi
           for file in style.css robots.txt sitemap.xml llms.txt google063e8f9ba783406b.html; do
             check "$file" "$file"
           done
@@ -94,3 +152,9 @@ jobs:
             echo "::error::Nefunguje přesměrování na HTTPS: $redirect"
             exit 1
           fi
+
+      - name: Výsledek načtení aktualit
+        if: steps.aktuality.outcome == 'failure'
+        run: |
+          echo "::error::Příspěvky z Facebooku se nenačetly, na webu zůstaly poslední načtené. Důvod je v kroku „Aktuality z Facebooku“."
+          exit 1
